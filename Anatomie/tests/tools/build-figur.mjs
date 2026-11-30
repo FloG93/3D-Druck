@@ -838,7 +838,7 @@ const LEGEND = [
     ["antrieb", "corexy"]],
   ["corexy", "05", "X-Träger und Y-Wagen", "Der X-Träger läuft mit zwei Wagen auf den beiden Y-Schienen. Er bewegt den Werkzeugkopf in Y, der Kopf selbst fährt darauf in X."],
   ["kopf kabel", "06", "Werkzeugkopf", "Am Gehäuse sitzen Extruder, Teilekühlung und die Riemenklemme. Über das Schleppkabel laufen Strom, Heizung und Sensorleitungen mit."],
-  ["duese", "07", "Hotend und Düse", "Der Heizblock bringt das Filament auf bis zu 300 Grad, die 0,4-mm-Düse legt es als Bahn ab. Der helle Umriss ist die Bahn der laufenden Schicht."],
+  ["duese", "07", "Hotend und Düse", "Der Heizblock bringt das Filament auf bis zu 300 Grad, die 0,4-mm-Düse legt es als Bahn ab. Der helle Umriss ist die Bahn der laufenden Schicht. Wie das Hotend innen arbeitet, zeigt Abb. 2 unter der Zeichnung."],
   ["bett druck", "08", "Heizbett und Druckplatte", "Das Heizbett hält bis zu 100 Grad, damit die erste Schicht haftet. Die Stahlplatte darauf wird magnetisch gehalten und zum Abnehmen herausgenommen."],
   ["zachse", "09", "Z-Achse", "Ein Motor dreht über einen Zahnriemen drei Spindeln gleichzeitig. Der Träger senkt die Platte Schicht um Schicht, insgesamt 256 mm weit."],
   ["ams", "10", "AMS: vier Spulen", "Vier Fächer, vier Spulen, jede mit eigener Vorschubeinheit. Das Trockenmittel dahinter hält das Filament trocken; vier solche Einheiten ergeben 16 Farben."],
@@ -986,6 +986,9 @@ const page = F.pageOf({
     + "das Mehrfarbsystem schiebt eine von vier Spulen durch den PTFE-Schlauch zum Kopf.",
   stageLabel: "XY-Drucker mit Mehrfarbsystem: Pfeiltasten bewegen den Werkzeugkopf",
   intro: "W\u00e4hle einen Eintrag: die zugeh\u00f6rigen Teile bleiben sichtbar, der Rest tritt zur\u00fcck. Der Zeiger bewegt den Werkzeugkopf, die Anzeige nennt dazu den Weg beider Riemen.",
+  // One level deeper: the hotend on its own page (build-hotend.mjs).
+  css: F.LINK_CSS,
+  more: F.linkHtml("Hotend/", "Wie das Hotend arbeitet: Abb. 2 \u2192", "Eine Ebene tiefer: "),
 });
 writeFileSync(OUT, page);
 console.log("wrote", OUT, "-", R.items.length, "Teile");

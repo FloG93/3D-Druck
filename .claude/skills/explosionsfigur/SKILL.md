@@ -189,6 +189,30 @@ Diese vier kosteten zusammen vier Audit-Durchläufe und 160 gemeldete Probleme.
     Mechanismus umgibt, nach dem ersten Bild prüfen, ob er überhaupt zu sehen ist: niedriger Rand,
     und was darüber muss (hier die Motorplatte), auf einen eigenen Bock stellen.
 
+## Fallstricke aus dem Hotend
+
+21. **Kleine Objekte nicht in Millimetern.** Das Kit ist auf etwa einen Bildpunkt je Welteinheit
+    abgestimmt (Fasen 0,4–1,6, Punkte 0,5). Ein 9 cm hohes Hotend in mm hätte alles zehnfach zu
+    grob gezeichnet. Dort ist 1 Einheit = **0,1 mm**; das steht als Abweichung in der README.
+22. **Ein Teil, von dem in Ruhe nur ein Stummel zu sehen ist** (Filament über dem Schlauch, Hals
+    des Heatbreaks, Patrone vor dem Block, Düsengewinde): ganz zeichnen, mit einem Clip auf den
+    sichtbaren Stummel beschneiden und den Clip entlang der Achse öffnen, während die Baugruppe
+    herausfährt (`sleeve()` und `hullClip()` in `build-hotend.mjs`). Der Clip liegt in der
+    bewegten Gruppe und fährt mit. Sein Radius muss **mitwachsen**: mit dem vollen Radius schon in
+    Ruhe zeigte der Clip das Gewinde unter der Oberseite des Blocks durch. Aufgezeichnet wird nur
+    der Stummel.
+23. **`A.slide` nur für eine Stange, die aus ihrer Führung fährt.** Für den zerlegten Zustand
+    *verlängert* der Audit eine `slide`-Form entlang ihrer Achse, statt sie zu verschieben. Ein
+    PTFE-Schlauch, der als Ganzes herausfährt, stand so 20 Einheiten tief im Filament. Teile, die
+    als Ganzes wandern, als `A.disc` aufzeichnen.
+24. **Ein Gerät vorn verdeckt, was hinter ihm unten liegt.** Ein Kasten vor dem Mechanismus
+    verdeckt in dieser Kamera alles unter seiner Unterkante, auch wenn er höher hängt. Der Lüfter
+    vor dem Kühlkörper nahm Heizblock und Heatbreak weg; er sitzt jetzt dahinter. Gilt für jedes
+    Nebenteil: nach dem ersten Bild prüfen, ob das Thema zu sehen ist.
+25. **Kabel und ihr Bauteil brauchen verschiedene `owner`.** Mit demselben Besitzer sucht der Audit
+    für die Kabelenden keine Halterung und meldet sie als „∞ from nothing" und lose. Ein Kabel, das
+    einen Stecker trägt, ist nicht `limp`, sonst trägt es nichts.
+
 ## Veröffentlichen
 
 - **Ordner:** `Anatomie-<Objekt>/` auf oberster Ebene (z. B. `Anatomie-Drehmaschine/`). `pages.yml`
@@ -199,12 +223,17 @@ Diese vier kosteten zusammen vier Audit-Durchläufe und 160 gemeldete Probleme.
 - **`index.html` erst committen, wenn die Seite vorzeigbar ist** (Repo-Regel, die Seite geht sofort live).
 - **Kachel** auf der Übersicht (`index.html` im Wurzelordner): die Anatomie-Kachel kopieren,
   Vorschau-SVG neu zeichnen, Buttons „Ansehen" und „Hintergrund".
+- **Unterseite statt eigener Kachel**, wenn die Figur ein Teil einer bestehenden ist (das Hotend im
+  Drucker): Ordner **in** dem der Elternfigur (`Anatomie/Hotend/`), Build-Skript in deren
+  `tests/tools/`, Doku als Abschnitt in deren README – `pages.yml` kopiert den Unterordner mit und
+  lässt nur `tests/` und die oberste README weg. Verbunden werden beide Seiten mit
+  `F.linkHtml(...)` und `F.LINK_CSS` (`more`/`css` in `F.pageOf`), auf der Kachel ein dritter Knopf.
 - Der Build schreibt die Seite direkt. Nach der Änderung `--audit`, `--apart`, `lines.mjs`,
   `pruefe-figur.mjs`, `npm test`, dann Commit.
 
 ## Für andere Maschinen
 
-Die Bohrmaschine ist gebaut, der Rest ist Ansatz: beim ersten Umsetzen prüfen und diesen
+Bohrmaschine und Hotend sind gebaut, der Rest ist Ansatz: beim ersten Umsetzen prüfen und diesen
 Abschnitt korrigieren, so wie es für die Bohrmaschine geschehen ist.
 
 - **Grundsatz aus dem Kit:** jede Zahl, die die Figur zeigt, kommt aus demselben Modell, das die
@@ -223,6 +252,11 @@ Abschnitt korrigieren, so wie es für die Bohrmaschine geschehen ist.
 - **Einzelbauteil** (Getriebe, Spannfutter, Schraubstock): 5 bis 8 Baugruppen. Explosion entlang
   der **Montagerichtung** (Schraub- oder Steckrichtung), Reihenfolge ist die Montagefolge. Fehlt
   eine bewegte Funktion, trägt die Anzeige den aktuellen Montageschritt.
+- **Hotend: gebaut**, siehe `Anatomie/Hotend/`. Zehn Baugruppen, elf Nummern (die Schmelze fährt
+  mit dem Filament und behält ihre Nummer). Der Kühlkörper bleibt stehen, alles andere fährt
+  schräg nach vorn heraus, weil die Teile koaxial auf dem Filament sitzen: entlang der Achse
+  allein stünde jedes Teil um das gezeichnete Filament herum (Fallstrick 16). Anzeige:
+  Volumenstrom `Q = π · (d/2)² · v` aus dem Vorschub, dazu Druckgeschwindigkeit und Heizleistung.
 
 ## Offen und bekannte Grenzen
 
@@ -239,7 +273,6 @@ Abschnitt korrigieren, so wie es für die Bohrmaschine geschehen ist.
 - **Durchdringung im Flug nicht geprüft.** `--audit` und `--apart` decken Ruhelage und zerlegten
   Zustand ab, nicht die ~4 s dazwischen. Mehr kann der Audit nicht, ohne die Ruhelage zu verderben
   (Fallstrick 7).
-- **Sammlung offen:** mehrere Figuren als eigene Kacheln füllen die Übersicht. Ob sie unter einer
-  Kachel „Anatomie" mit Unterseiten wohnen sollen, ist nicht entschieden und würde `pages.yml` und
-  den bestehenden Link `/Anatomie/` berühren.
+- **Sammlung teils entschieden:** eigenständige Maschinen bekommen eine eigene Kachel, ein Teil
+  einer Maschine wird ihre Unterseite (das Hotend unter `Anatomie/`, siehe „Veröffentlichen").
 - **Echte Touch-Geräte und echte Beamer** sind nicht geprüft.

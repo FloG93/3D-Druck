@@ -539,6 +539,15 @@ draw();
 `;
 
 // --- The page ------------------------------------------------------------
+// A link between two figures (the printer and its hotend), under the figure.
+// Passed in by the figures that use it, so the others stay byte for byte.
+export const LINK_CSS = `.figlink { margin: 18px 3px 0; font-size: 13.5px; line-height: 1.5 }
+.figlink a { color: var(--anatomy-strong); text-underline-offset: 3px; text-decoration-thickness: 1px }
+.figlink a:hover { text-decoration-thickness: 2px }
+.figlink a:focus-visible { outline: 2px solid var(--anatomy-strong); outline-offset: 2px; border-radius: 3px }`;
+export const linkHtml = (href, text, lead = "") =>
+  `<p class="figlink">${lead}<a href="${href}">${text}</a></p>`;
+
 export function legendButtons(legend) {
   return legend.map(([key, no, name]) =>
     `<button type="button" class="pickbtn" data-pick="${key}" aria-pressed="false"><b>${no}</b> ${name}</button>`).join("");
@@ -548,7 +557,7 @@ export function legendButtons(legend) {
 // between the prelude and the runtime.
 export function pageOf(spec) {
   const { P, W, H, R, move, order, spring, ground, outGap = 300, inGap = 950,
-    legend, legendOf, pieceOf, numPiece = {}, svg, live, css = "",
+    legend, legendOf, pieceOf, numPiece = {}, svg, live, css = "", more = "",
     pageTitle, fig = "Abb. 1", title, hint, readout, keys, caption, stageLabel, intro } = spec;
   const body = k.plateHtml({
     fig, title, hint, readout, keys, caption,
@@ -563,7 +572,8 @@ export function pageOf(spec) {
     title: pageTitle,
     theme: "dark",   // one file for both modes: the boot script switches to light
     width: 700,
-    body: `<style>${TONE_CSS}\n${FIGUR_CSS}${css}</style>` + themeBar + body,
+    // `more` is HTML after the figure: a link to a deeper or a higher level.
+    body: `<style>${TONE_CSS}\n${FIGUR_CSS}${css}</style>` + themeBar + body + more,
     script,
   })
     .replace('<html lang="en">', '<html lang="de">')
