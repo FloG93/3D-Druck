@@ -155,6 +155,75 @@ Jeder dieser Punkte ist einmal veröffentlicht worden.
 15. **Mehrere lange Läufe gleichzeitig** hungern sich aus (zwei Kerne). Immer nur einen Build oder
     Audit, und Prozesse **über die PID** beenden: `pkill -f <muster>` traf die eigene Shell.
 
+## Fallstricke aus der Bohrmaschine
+
+Diese vier kosteten zusammen vier Audit-Durchläufe und 160 gemeldete Probleme.
+
+16. **Nie einen Ring um einen gezeichneten Zylinder, nie einen Zylinder durch eine gezeichnete
+    Platte.** Beide stehen voreinander auf der einen und dahinter auf der anderen Seite; kein
+    Malschlüssel ordnet das, und der Audit meldet jedes solche Paar als `cycle`. Das ist mit
+    Abstand die häufigste Ursache: 160 der ersten 160 Meldungen waren davon. Die Gegenmittel sind
+    immer dieselben — die Säule an **jeder** Schelle schneiden und das verdeckte Stück gar nicht
+    zeichnen; die Spindel nur dort zeichnen, wo sie wirklich zu sehen ist; eine runde Schelle durch
+    einen **Klemmblock mit flachen Anschlussflächen** ersetzen, damit Arm, Lasche und Kurbel auf
+    eine Ebene treffen statt auf einen Mantel; eine umlaufende Kammerwand in **vier einzelne
+    Wände** teilen; und eine Stange, deren sichtbare Länge sich ändert, als **eine** Stange aus
+    ihrer Führung bauen (`G.rodOut` mit `holdStill`), nie als mehrere Kopien.
+17. **Die Verbindungskante einer gebohrten Platte ist Oberfläche.** Ein Grundriss mit Loch wird als
+    ein Ring gereicht (Außenkontur, dann das Loch rückwärts). Die Kante, die beide verbindet, tastet
+    der Audit als echte Fläche ab — und wenn sie quer durch das Loch läuft, meldet er den Guss als
+    3,4 mm **in** der Säule, die seine Bohrung hält, und findet gleichzeitig den Klemmblock nicht,
+    der an seiner eigenen Lasche sitzt. Den Außenring so drehen, dass er am lochnächsten Punkt
+    beginnt, das Loch an derselben Richtung beginnen lassen und beide Enden doppeln
+    (`[...o, o[0], ...loch, loch[0]]`): dann ist der Schlitz entartet und läuft radial.
+18. **Eine Bohrung mit Spiel trägt nichts.** Eine Bohrung 0,6 mm weiter als die Säule ist eine
+    Bohrung, in der die Säule hängt: der Audit fand keinen Kontakt und meldete die halbe Maschine —
+    69 Teile — als nicht abgestützt. Jede Bohrung auf das Maß dessen schneiden, was sie hält.
+    Dasselbe gilt für den Riemen: er muss die Scheibe wirklich berühren (0,15 ist die Schwelle),
+    sonst hängt er in der Luft.
+19. **Ein Teil neben der Maschine braucht einen eigenen Boden.** Die abgenommene Haube liegt auf
+    der Werkbank, und die Werkbank ist nicht gezeichnet. Ohne `ground: true` (oder einen Namen, der
+    mit `stand.` beginnt) hängt sie samt allem, was auf ihr sitzt, in der Luft.
+20. **Eine Kammerwand so hoch wie ihr Inhalt verdeckt ihn.** Die erste Riemenkammer war 112 mm hoch
+    und die Stufenscheiben 92 — zu sehen war nichts, worum es geht. Bei jedem Gehäuse, das den
+    Mechanismus umgibt, nach dem ersten Bild prüfen, ob er überhaupt zu sehen ist: niedriger Rand,
+    und was darüber muss (hier die Motorplatte), auf einen eigenen Bock stellen.
+
+## Fallstricke aus dem Hotend
+
+21. **Kleine Objekte nicht in Millimetern.** Das Kit ist auf etwa einen Bildpunkt je Welteinheit
+    abgestimmt (Fasen 0,4–1,6, Punkte 0,5). Ein 9 cm hohes Hotend in mm hätte alles zehnfach zu
+    grob gezeichnet. Dort ist 1 Einheit = **0,1 mm**; das steht als Abweichung in der README.
+22. **Ein Teil, von dem in Ruhe nur ein Stummel zu sehen ist** (Filament über dem Schlauch, Hals
+    des Heatbreaks, Patrone vor dem Block, Düsengewinde): ganz zeichnen, mit einem Clip auf den
+    sichtbaren Stummel beschneiden und den Clip entlang der Achse öffnen, während die Baugruppe
+    herausfährt (`sleeve()` und `hullClip()` in `build-hotend.mjs`). Der Clip liegt in der
+    bewegten Gruppe und fährt mit. Sein Radius muss **mitwachsen**: mit dem vollen Radius schon in
+    Ruhe zeigte der Clip das Gewinde unter der Oberseite des Blocks durch. Aufgezeichnet wird nur
+    der Stummel.
+23. **`A.slide` nur für eine Stange, die aus ihrer Führung fährt.** Für den zerlegten Zustand
+    *verlängert* der Audit eine `slide`-Form entlang ihrer Achse, statt sie zu verschieben. Ein
+    PTFE-Schlauch, der als Ganzes herausfährt, stand so 20 Einheiten tief im Filament. Teile, die
+    als Ganzes wandern, als `A.disc` aufzeichnen.
+24. **Ein Gerät vorn verdeckt, was hinter ihm unten liegt.** Ein Kasten vor dem Mechanismus
+    verdeckt in dieser Kamera alles unter seiner Unterkante, auch wenn er höher hängt. Der Lüfter
+    vor dem Kühlkörper nahm Heizblock und Heatbreak weg; er sitzt jetzt dahinter. Gilt für jedes
+    Nebenteil: nach dem ersten Bild prüfen, ob das Thema zu sehen ist.
+25. **Kabel und ihr Bauteil brauchen verschiedene `owner`.** Mit demselben Besitzer sucht der Audit
+    für die Kabelenden keine Halterung und meldet sie als „∞ from nothing" und lose. Ein Kabel, das
+    einen Stecker trägt, ist nicht `limp`, sonst trägt es nichts.
+
+26. **Ein Teil muss an seinem Merkmal erkennbar sein, nicht an der Legende.** In der ersten Fassung
+    war der Lüfter ein Kasten ohne Flügel, der PTFE-Schlauch ein weißer Stift wie das Filament und
+    die Heizpatrone ein Zylinder wie der Thermistor. Je Teil ein Merkmal, das man ohne Text
+    erkennt: sichtbare Flügel (dazu den Lüfter von den Rippen abrücken, bis die Nabe neben dem
+    Kühlkörper hervorschaut), durchscheinender Schlauch mit dem Filament darin (der Schlauch wird
+    mit `bias` *nach* dem Filament gezeichnet, das Paar in `allow`), dicke dunkle Patrone mit zwei
+    umflochtenen Litzen (`rings: { cross: true }` an `tubePieces`), dünner Thermistor mit
+    Raststecker. Eigene Werkstoffe als Klassen aus den Kit-Tönen (`shade-0` ist in beiden Modi der
+    dunkelste), nie als feste Farben; ein dunkles Teil im dunklen Modus hell zeichnen, sonst
+    verschwindet es. Eine Abdeckung, die das Thema verdecken würde (Silikonsocke), liegt daneben.
+
 ## Veröffentlichen
 
 - **Ordner:** `Anatomie-<Objekt>/` auf oberster Ebene (z. B. `Anatomie-Drehmaschine/`). `pages.yml`
@@ -165,12 +234,19 @@ Jeder dieser Punkte ist einmal veröffentlicht worden.
 - **`index.html` erst committen, wenn die Seite vorzeigbar ist** (Repo-Regel, die Seite geht sofort live).
 - **Kachel** auf der Übersicht (`index.html` im Wurzelordner): die Anatomie-Kachel kopieren,
   Vorschau-SVG neu zeichnen, Buttons „Ansehen" und „Hintergrund".
+- **Unterseite statt eigener Kachel**, wenn die Figur ein Teil einer bestehenden ist (das Hotend im
+  Drucker): Ordner **in** dem der Elternfigur (`Anatomie/Hotend/`), Build-Skript in deren
+  `tests/tools/`, Doku als Abschnitt in deren README – `pages.yml` kopiert den Unterordner mit und
+  lässt nur `tests/` und die oberste README weg. Verbunden werden beide Seiten mit
+  `F.linkHtml(...)` und `F.LINK_CSS` (`more`/`css` in `F.pageOf`), auf der Kachel ein dritter Knopf.
 - Der Build schreibt die Seite direkt. Nach der Änderung `--audit`, `--apart`, `lines.mjs`,
   `pruefe-figur.mjs`, `npm test`, dann Commit.
 
-## Für andere Maschinen (Ansatz, noch nicht gebaut)
+## Für andere Maschinen
 
-Beim ersten Umsetzen prüfen und diesen Abschnitt korrigieren.
+Das Hotend ist gebaut und veröffentlicht, die Bohrmaschine gebaut, aber **auf Hold** (nur auf
+Branch `ccr-a341bbe7-0svkpp`, nicht veröffentlichen, bis Florian es aufhebt). Der Rest ist Ansatz:
+beim ersten Umsetzen prüfen und diesen Abschnitt korrigieren.
 
 - **Grundsatz aus dem Kit:** jede Zahl, die die Figur zeigt, kommt aus demselben Modell, das die
   Teile bewegt. Beim Drucker ist das `A = X + Y`, `B = X − Y`. Eine Anzeige ohne Modell ist
@@ -178,26 +254,37 @@ Beim ersten Umsetzen prüfen und diesen Abschnitt korrigieren.
 - **Drehmaschine:** Bett, Spindelstock mit Futter, Reitstock, Support (Längs- und Quer­schlitten),
   Werkzeughalter, Leitspindel. Explosion entlang der Spindelachse. Drehteile mit `lathe.mjs`.
   Anzeige: Drehzahl `n` und Schnittgeschwindigkeit `v = π · d · n`.
-- **Bohrmaschine:** Motor, Riemenstufen, Spindel mit Pinole, Bohrfutter, Säule, Tisch. Explosion
-  senkrecht entlang der Spindel. Anzeige: Drehzahl je Riemenstufe aus dem Übersetzungsverhältnis.
+- **Bohrmaschine: gebaut, auf Hold**, auf Branch `ccr-a341bbe7-0svkpp` (`Anatomie-Bohrmaschine/`). Zwölf Baugruppen, dreizehn Nummern
+  (der Bohrer fährt im Futter mit und behält seine Nummer). Anzeige: Drehzahl je Riemenstufe aus
+  zwei gegenläufig gekegelten Stufenscheiben, deren Paare immer dieselbe Summe ergeben, dazu die
+  Schnittgeschwindigkeit am Bohrer. Die beiden Scheiben fahren in entgegengesetzte Richtungen
+  heraus und kommen nebeneinander zur Ruhe — dort liest man das Verhältnis ab.
 - **Fräsmaschine:** Konsole, Kreuztisch, Spindelkopf, Säule. Anzeige: Vorschub aus Drehzahl,
   Zähnezahl und Zahnvorschub.
 - **Einzelbauteil** (Getriebe, Spannfutter, Schraubstock): 5 bis 8 Baugruppen. Explosion entlang
   der **Montagerichtung** (Schraub- oder Steckrichtung), Reihenfolge ist die Montagefolge. Fehlt
   eine bewegte Funktion, trägt die Anzeige den aktuellen Montageschritt.
+- **Hotend: gebaut**, siehe `Anatomie/Hotend/`. Elf Baugruppen, zwölf Nummern (die Schmelze fährt
+  mit dem Filament und behält ihre Nummer). Der Kühlkörper bleibt stehen, alles andere fährt
+  schräg nach vorn heraus, weil die Teile koaxial auf dem Filament sitzen: entlang der Achse
+  allein stünde jedes Teil um das gezeichnete Filament herum (Fallstrick 16). Anzeige:
+  Volumenstrom `Q = π · (d/2)² · v` aus dem Vorschub, dazu Druckgeschwindigkeit und Heizleistung.
 
 ## Offen und bekannte Grenzen
 
-- **Ein einziges Beispiel.** Die Vorlage ist der Drucker; alles Allgemeine (Explosion, Nummern,
-  Legende, Thema, Kontrast, Prüfwerkzeug) steckt noch **in** `build-figur.mjs`, zwischen etwa 400
-  Zeilen Drucker-Geometrie. Eine zweite Figur kopiert das heute. Fehlerbehebungen kommen dann nicht
-  von selbst bei der ersten an. **Empfehlung:** das Allgemeine beim Start der zweiten Figur in ein
-  Modul ziehen, weil dann erst klar ist, wo die Naht wirklich liegt, und danach den Drucker mit
-  `pruefe-figur.mjs` als Regressionstest gegenprüfen.
+- **Ein Gerüst für alle Figuren.** Das Allgemeine steht seit der Bohrmaschine in
+  `figur-kit.mjs` neben dieser Datei: Kontrastleiter, Hell/Dunkel, Leiste über der Zeichnung,
+  Explosionsfedern, Nummern mit Führungslinie, Legende, Tiefensortierung je Bild, Boot-Skript und
+  die Berichte `--names`, `--pieces`, `--apart`. Drucker und Hotend hängen daran (die
+  Bohrmaschine auf ihrem Branch ebenso), eine Behebung gilt für alle. Beim Umbau blieb die Zeichnung des Druckers byte-gleich und seine
+  Zeichenreihenfolge in Ruhe unverändert — das ist die Gegenprobe, die ein solcher Umbau
+  schuldet, zusammen mit `--audit` und `pruefe-figur.mjs`.
+  Die Figur liefert Geometrie, `MOVE`/`STAGGER`/`SPRING`, Legende und ihren eigenen Mechanismus
+  über vier Haken (`figStep`, `figDraw`, `figHold`, `figPause`) und ruft `run()` und `held()`;
+  alles andere kommt aus `F.pageOf({...})`. Der Drucker ist die kürzere Vorlage dafür.
 - **Durchdringung im Flug nicht geprüft.** `--audit` und `--apart` decken Ruhelage und zerlegten
   Zustand ab, nicht die ~4 s dazwischen. Mehr kann der Audit nicht, ohne die Ruhelage zu verderben
   (Fallstrick 7).
-- **Sammlung offen:** mehrere Figuren als eigene Kacheln füllen die Übersicht. Ob sie unter einer
-  Kachel „Anatomie" mit Unterseiten wohnen sollen, ist nicht entschieden und würde `pages.yml` und
-  den bestehenden Link `/Anatomie/` berühren.
+- **Sammlung teils entschieden:** eigenständige Maschinen bekommen eine eigene Kachel, ein Teil
+  einer Maschine wird ihre Unterseite (das Hotend unter `Anatomie/`, siehe „Veröffentlichen").
 - **Echte Touch-Geräte und echte Beamer** sind nicht geprüft.

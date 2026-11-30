@@ -84,3 +84,79 @@ was nicht stimmt. Die Riemenführung ist ein korrekter CoreXY, kein nachgebauter
 P1S – Rollenlagen weichen im Detail ab. Das Mehrfarbsystem steht **neben** dem
 Drucker statt darauf: auf dem Deckel würde es genau den Antrieb verdecken, um den
 es geht.
+
+## Eine Ebene tiefer: das Hotend (`Hotend/`)
+
+Unter der Druckerfigur verweist ein Link auf **Abb. 2**, das Hotend allein
+(`Anatomie/Hotend/`, auf der Übersicht der Knopf „Hotend" in derselben
+Kachel). Gebaut ist ein verbreitetes Ganzmetall-Hotend nach dem V6-Prinzip,
+nicht der Kopf aus Abb. 1 nachgemessen: Kühlkörper mit elf Rippen und
+Rillenhalterung, Heatbreak mit dünnem Hals, Aluminium-Heizblock mit
+Heizpatrone und Thermistor, Messingdüse M6 mit 0,4 mm, Spannzange mit
+PTFE-Schlauch, ein 30-mm-Lüfter hinter dem Kühlkörper und die abgenommene
+Silikonsocke. 98 Teile, elf Baugruppen, zwölf Legendeneinträge.
+
+Damit sich die Teile auf einen Blick unterscheiden, hat jedes ein eigenes
+Merkmal: der Lüfter zeigt seine sieben Flügel, die sich im Ruhezustand drehen,
+dazu Nabe, Schrauben und Kabel; der PTFE-Schlauch ist durchscheinend, man sieht
+das Filament darin; die Heizpatrone ist dick, dunkler (Stahl) und hat zwei
+umflochtene Litzen; der Thermistor ist dünn, hat ein dünnes Kabelpaar und einen
+Stecker mit Rastnase; die Socke ist dunkles Silikon (im dunklen Modus hellgrau,
+sonst verschwände sie auf dem Hintergrund).
+
+Die Anzeige rechnet aus einem einzigen Wert, dem Vorschub des Filaments, den
+der Zeiger einstellt (oben schneller, Pfeiltasten in 0,5-mm/s-Schritten):
+
+    Q = π · (1,75 mm / 2)² · v          Volumenstrom, was oben hineingeht, kommt unten heraus
+    Bahn = Q / (0,45 mm · 0,2 mm)       wie schnell der Kopf dabei drucken kann
+    Schmelzen ≈ 0,44 J/mm³ · Q          PLA von 20 auf 210 °C
+
+Bei 3 mm/s sind das 7,2 mm³/s, 80 mm/s Druckgeschwindigkeit und rund 3 W. Die
+Ringe auf dem Filament laufen in echter Geschwindigkeit nach unten. Über
+11 mm³/s meldet die Anzeige „zu schnell".
+
+Beim Zerlegen kommt zuerst das Filament heraus, zuletzt schraubt sich der
+Heatbreak aus dem Kühlkörper; der Kühlkörper bleibt stehen, an ihm hält der
+Druckkopf das Hotend. Teile, von denen in Ruhe nur ein Stück zu sehen ist –
+Filament, Schlauch, Spannzange, Heatbreak, Patrone, Thermistor, Düsengewinde
+und die Schmelze –, werden beim Herausfahren in ganzer Länge sichtbar: ein
+Clip um jedes Teil öffnet sich entlang seiner Achse, während es seine
+Baugruppe verlässt. So steht im zerlegten Zustand das ganze Filament neben dem
+Hotend, unten seine Schmelzzone mit dem 0,4-mm-Strang.
+
+Maßeinheit ist hier **0,1 mm** je Welteinheit, nicht 1 mm wie beim Drucker:
+das Zeichenwerkzeug ist auf etwa einen Bildpunkt je Einheit abgestimmt, und ein
+9 cm hohes Hotend in Millimetern hätte jede Fase und jeden Punkt zehnfach zu
+grob gezeichnet.
+
+    node Anatomie/tests/tools/build-hotend.mjs            # schreibt Anatomie/Hotend/index.html
+    node Anatomie/tests/tools/build-hotend.mjs --audit    # Geometrie in Ruhe
+    node Anatomie/tests/tools/build-hotend.mjs --apart    # Geometrie zerlegt
+    node Anatomie/tests/tools/build-hotend.mjs --wege     # Fluchtwege auf dem Bildschirm und Vortrieb
+    node Anatomie/tests/tools/build-hotend.mjs --modell   # die Zahlen der Anzeige als Tabelle
+
+### Was die Abb. 2 nicht zeigt (Annahmen)
+
+- **Bauform nach Beschreibung**, nicht nach einer Zeichnung des Herstellers
+  nachgemessen. Die Hauptmaße folgen dem verbreiteten V6-Prinzip (Kühlkörper
+  22,3 mm, Rille 12 × 6 mm, Block 16 × 21 × 11,5 mm, Düse M6 mit
+  Schlüsselweite 7, Heatbreak-Hals 2,8 mm außen); Lage der Bohrungen im Block
+  sind vereinfacht.
+- **Nicht gezeichnet:** der Extruder, der das Filament schiebt, der Halter am
+  Druckkopf und der geschlossene Luftkanal zwischen Lüfter und Kühlkörper.
+  Er würde die Flügel verdecken; ein Halter unter der untersten Rippe trägt
+  den Lüfter stattdessen.
+- Die **Silikonsocke** liegt neben dem Hotend statt über dem Block, sonst wäre
+  der Block mit Patrone und Thermistor nicht zu sehen.
+- **Angenommen:** 40 W Heizleistung, 210 °C für PLA, 0,44 J/mm³ zum Schmelzen
+  und die Grenze von 11 mm³/s. Herstellerangaben dazu streuen stark; die
+  Grenze hängt von Temperatur, Material und Düse ab.
+- Der Lüfter sitzt **hinter** dem Kühlkörper. Vorn würde er genau Heizblock
+  und Heatbreak verdecken, um die es geht. Er steht 10 mm von den Rippen ab,
+  damit seine Nabe neben dem Kühlkörper zu sehen ist; die Flügel drehen mit
+  einer Umdrehung in 1,5 s, ein echter Lüfter dreht einige hundertmal so schnell.
+- Auf Telefonbreite messen Düse und Spannzange zerlegt nur rund 19 px; ab
+  Desktopbreite (1250 px) sind alle Teile über 30 px.
+- Der Hals des Heatbreaks ist in Ruhe nicht zu sehen: aus 34° von oben
+  verdeckt ihn die unterste Rippe. Er erscheint beim Zerlegen oder mit einem
+  Klick auf seinen Legendeneintrag.
