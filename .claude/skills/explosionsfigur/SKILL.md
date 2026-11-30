@@ -233,8 +233,9 @@ Diese vier kosteten zusammen vier Audit-Durchläufe und 160 gemeldete Probleme.
 
 ## Für andere Maschinen
 
-Bohrmaschine und Hotend sind gebaut, der Rest ist Ansatz: beim ersten Umsetzen prüfen und diesen
-Abschnitt korrigieren, so wie es für die Bohrmaschine geschehen ist.
+Das Hotend ist gebaut und veröffentlicht, die Bohrmaschine gebaut, aber **auf Hold** (nur auf
+Branch `ccr-a341bbe7-0svkpp`, nicht veröffentlichen, bis Florian es aufhebt). Der Rest ist Ansatz:
+beim ersten Umsetzen prüfen und diesen Abschnitt korrigieren.
 
 - **Grundsatz aus dem Kit:** jede Zahl, die die Figur zeigt, kommt aus demselben Modell, das die
   Teile bewegt. Beim Drucker ist das `A = X + Y`, `B = X − Y`. Eine Anzeige ohne Modell ist
@@ -242,7 +243,7 @@ Abschnitt korrigieren, so wie es für die Bohrmaschine geschehen ist.
 - **Drehmaschine:** Bett, Spindelstock mit Futter, Reitstock, Support (Längs- und Quer­schlitten),
   Werkzeughalter, Leitspindel. Explosion entlang der Spindelachse. Drehteile mit `lathe.mjs`.
   Anzeige: Drehzahl `n` und Schnittgeschwindigkeit `v = π · d · n`.
-- **Bohrmaschine: gebaut**, siehe `Anatomie-Bohrmaschine/`. Zwölf Baugruppen, dreizehn Nummern
+- **Bohrmaschine: gebaut, auf Hold**, auf Branch `ccr-a341bbe7-0svkpp` (`Anatomie-Bohrmaschine/`). Zwölf Baugruppen, dreizehn Nummern
   (der Bohrer fährt im Futter mit und behält seine Nummer). Anzeige: Drehzahl je Riemenstufe aus
   zwei gegenläufig gekegelten Stufenscheiben, deren Paare immer dieselbe Summe ergeben, dazu die
   Schnittgeschwindigkeit am Bohrer. Die beiden Scheiben fahren in entgegengesetzte Richtungen
@@ -260,11 +261,11 @@ Abschnitt korrigieren, so wie es für die Bohrmaschine geschehen ist.
 
 ## Offen und bekannte Grenzen
 
-- **Zwei Figuren, ein Gerüst.** Das Allgemeine steht seit der Bohrmaschine in
+- **Ein Gerüst für alle Figuren.** Das Allgemeine steht seit der Bohrmaschine in
   `figur-kit.mjs` neben dieser Datei: Kontrastleiter, Hell/Dunkel, Leiste über der Zeichnung,
   Explosionsfedern, Nummern mit Führungslinie, Legende, Tiefensortierung je Bild, Boot-Skript und
-  die Berichte `--names`, `--pieces`, `--apart`. Beide Figuren hängen daran, eine Behebung gilt
-  für beide. Beim Umbau blieb die Zeichnung des Druckers byte-gleich und seine
+  die Berichte `--names`, `--pieces`, `--apart`. Drucker und Hotend hängen daran (die
+  Bohrmaschine auf ihrem Branch ebenso), eine Behebung gilt für alle. Beim Umbau blieb die Zeichnung des Druckers byte-gleich und seine
   Zeichenreihenfolge in Ruhe unverändert — das ist die Gegenprobe, die ein solcher Umbau
   schuldet, zusammen mit `--audit` und `pruefe-figur.mjs`.
   Die Figur liefert Geometrie, `MOVE`/`STAGGER`/`SPRING`, Legende und ihren eigenen Mechanismus
