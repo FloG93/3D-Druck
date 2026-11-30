@@ -213,6 +213,17 @@ Diese vier kosteten zusammen vier Audit-Durchläufe und 160 gemeldete Probleme.
     für die Kabelenden keine Halterung und meldet sie als „∞ from nothing" und lose. Ein Kabel, das
     einen Stecker trägt, ist nicht `limp`, sonst trägt es nichts.
 
+26. **Ein Teil muss an seinem Merkmal erkennbar sein, nicht an der Legende.** In der ersten Fassung
+    war der Lüfter ein Kasten ohne Flügel, der PTFE-Schlauch ein weißer Stift wie das Filament und
+    die Heizpatrone ein Zylinder wie der Thermistor. Je Teil ein Merkmal, das man ohne Text
+    erkennt: sichtbare Flügel (dazu den Lüfter von den Rippen abrücken, bis die Nabe neben dem
+    Kühlkörper hervorschaut), durchscheinender Schlauch mit dem Filament darin (der Schlauch wird
+    mit `bias` *nach* dem Filament gezeichnet, das Paar in `allow`), dicke dunkle Patrone mit zwei
+    umflochtenen Litzen (`rings: { cross: true }` an `tubePieces`), dünner Thermistor mit
+    Raststecker. Eigene Werkstoffe als Klassen aus den Kit-Tönen (`shade-0` ist in beiden Modi der
+    dunkelste), nie als feste Farben; ein dunkles Teil im dunklen Modus hell zeichnen, sonst
+    verschwindet es. Eine Abdeckung, die das Thema verdecken würde (Silikonsocke), liegt daneben.
+
 ## Veröffentlichen
 
 - **Ordner:** `Anatomie-<Objekt>/` auf oberster Ebene (z. B. `Anatomie-Drehmaschine/`). `pages.yml`
@@ -253,7 +264,7 @@ beim ersten Umsetzen prüfen und diesen Abschnitt korrigieren.
 - **Einzelbauteil** (Getriebe, Spannfutter, Schraubstock): 5 bis 8 Baugruppen. Explosion entlang
   der **Montagerichtung** (Schraub- oder Steckrichtung), Reihenfolge ist die Montagefolge. Fehlt
   eine bewegte Funktion, trägt die Anzeige den aktuellen Montageschritt.
-- **Hotend: gebaut**, siehe `Anatomie/Hotend/`. Zehn Baugruppen, elf Nummern (die Schmelze fährt
+- **Hotend: gebaut**, siehe `Anatomie/Hotend/`. Elf Baugruppen, zwölf Nummern (die Schmelze fährt
   mit dem Filament und behält ihre Nummer). Der Kühlkörper bleibt stehen, alles andere fährt
   schräg nach vorn heraus, weil die Teile koaxial auf dem Filament sitzen: entlang der Achse
   allein stünde jedes Teil um das gezeichnete Filament herum (Fallstrick 16). Anzeige:

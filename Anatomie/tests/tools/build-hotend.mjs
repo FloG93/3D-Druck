@@ -61,14 +61,26 @@ const SINK_TOP = 584;
 // Push-fit collet on top of the heatsink, its sleeve inside the bore.
 const COLLET = { body: [584, 596], bodyR: 35, flange: [596, 612], flangeR: 50, sleeve: 530, sleeveR: 30 };
 // PTFE tube 4 x 2 mm, down to the top of the heatbreak inside the heatsink.
+// It is drawn after the filament inside it (bias), so the filament shows through.
 const PTFE = { lo: 380, rest: 612, hi: 800, rOut: 20, rIn: 10 };
+const PTFE_BIAS = 120;
 // Filament 1.75 mm. Solid down to 24 mm over the tip; below that it is melt.
 const FIL = { r: 8.75, lo: 240, rest: 800, hi: 920 };
 const MELT_TOP = 240;
-// Fan duct and 30 x 30 x 10 mm fan behind the heatsink, centred on the fins.
+// 30 x 30 x 10 mm fan behind the heatsink, centred on the fins, 10 mm off the
+// fin tips so its face and hub show beside the heatsink. A bracket under the
+// lowest fin holds it; the closed duct of a real V6 is left out, it would hide
+// the blades (assumption in the README).
 const FAN_Z = [192, 492], FAN_C = 342;
-const DUCT = { x: -200, y: -150, w: 88.4, d: 300, r: 6 };
-const FAN = { x: -300, y: -150, w: 100, d: 300, r: 12 };
+const FAN_FACE = -FIN_R - 100;
+const FAN = { x: FAN_FACE - 100, y: -150, w: 100, d: 300, r: 12 };
+const FAN_HOLD = { x: FAN_FACE, y: -50, w: -60 - FAN_FACE, d: 100, r: 4 };
+const FAN_HOLD_Z = [222, 237];
+const ROTOR = { open: 140, hub: 46, blade: 134, blades: 7, screw: 118 };
+// Silicone sock, 1.5 mm walls around the block. In use it sits over the block;
+// here it lies beside the hotend, or it would hide the block it is about.
+const SOCK = { x: -95, y: 300, w: 190, d: 240, r: 40 };
+const SOCK_H = 130, SOCK_WALL = 15;
 
 // Model numbers (mm, s).
 const FIL_D = 1.75, NOZ_D = 0.4, LINE_W = 0.45, LINE_H = 0.2;
@@ -79,7 +91,7 @@ const FEED0 = 3;                  // mm/s at rest
 
 const P = k.fitProjection(
   [
-    ...k.boxCorners(BLOCK, BLOCK_Z[0], BLOCK_Z[1]), ...k.boxCorners(FAN, FAN_Z[0], FAN_Z[1]),
+    ...k.boxCorners(BLOCK, BLOCK_Z[0], BLOCK_Z[1]), ...k.boxCorners(FAN, FAN_Z[0], FAN_Z[1]), ...k.boxCorners(SOCK, 0, SOCK_H), [FAN.x, 300, 60],
     [FIN_R, 0, SINK_Z0], [-FIN_R, 0, SINK_Z0], [0, FIN_R, SINK_Z0], [0, -FIN_R, SINK_Z0],
     [FIN_R, 0, 447], [-FIN_R, 0, 447], [0, FIN_R, 447], [0, -FIN_R, 447],
     [0, 0, STRAND[0]], [0, 0, FIL.hi], [400, 140, 60], [400, 30, 40],
@@ -96,22 +108,22 @@ const AX = upAt(0, 0);
 const f1 = (v) => Math.round(v * 10) / 10;
 
 // --- Assemblies -----------------------------------------------------------
-// Ten assemblies, eleven legend entries: the melt is the lower end of the
+// Eleven assemblies, twelve legend entries: the melt is the lower end of the
 // filament and leaves with it, but has its own number. The heatsink stays put:
 // it is what the printhead holds the hotend by.
 const PIECE_OF = {
   filament: "filament", schmelze: "filament", ptfe: "ptfe", kupplung: "kupplung",
   kuehler: "kuehler", luefter: "luefter", heatbreak: "heatbreak", block: "block",
-  patrone: "patrone", thermistor: "thermistor", duese: "duese",
+  patrone: "patrone", thermistor: "thermistor", duese: "duese", socke: "socke",
 };
 const NUM_PIECE = { schmelze: "filament" };
 const labelOf = (group) => (group === "schmelze" ? "schmelze" : PIECE_OF[group]);
 
-// Taking apart, outside first, the way it is done on the bench: filament out,
+// Taking apart, outside first, the way it is done on the bench: sock off, filament out,
 // tube and collet out, fan off, the two sensors out of the block, nozzle out,
 // block off, heatbreak out of the heatsink. Closing runs backwards, so the
 // hotend is built from the heatsink outwards and the filament goes in last.
-const STAGGER = ["filament", "ptfe", "kupplung", "luefter", "thermistor", "patrone", "duese", "block", "heatbreak"];
+const STAGGER = ["socke", "filament", "ptfe", "kupplung", "luefter", "thermistor", "patrone", "duese", "block", "heatbreak"];
 const SPRING = { stagger: 0.16, stiffness: 52, damping: 13.6, substeps: 4 };
 const OUT_GAP = 300, IN_GAP = 950;
 // +x goes right and toward the viewer, +y left and toward the viewer, +z up
@@ -128,6 +140,7 @@ const MOVE = {
   duese: [120, 330, -560],
   block: [250, 230, -360],
   heatbreak: [40, 190, -230],
+  socke: [0, 160, -60],
 };
 
 // Parts whose rest view is only a stub of a longer body: the clip opens along
@@ -201,28 +214,55 @@ function heatsink() {
     [rec(A.disc(AX, u0, u1, GROOVE.r, { name: "kuehler.kopf", owner: "kuehler", ground: true }))], { name: "kuehler.kopf" });
 }
 
-// --- Fan and duct ---------------------------------------------------------
+// --- Fan --------------------------------------------------------------------
 // The fan sits behind the heatsink and blows through the fins toward the
 // viewer. In front it would cover the heater block and the heatbreak's neck,
-// the two parts the figure is about. Seen from here are its frame side and top
-// with the two flanges of the frame.
+// the two parts the figure is about. Its outlet face looks at the heatsink and
+// so, at this camera, at the viewer too: frame, opening, seven blades that
+// turn, hub and the four screws.
+// A flat drawing on a plane through o spanned by ex and ey, as an SVG matrix.
+function planeMatrix(o, ex, ey) {
+  const p0 = at(o), px = at(G.add3(o, ex)), py = at(G.add3(o, ey));
+  const v = (x) => x.toFixed(4);
+  return `matrix(${v(px[0] - p0[0])} ${v(px[1] - p0[1])} ${v(py[0] - p0[0])} ${v(py[1] - p0[1])} ${p0[0].toFixed(2)} ${p0[1].toFixed(2)})`;
+}
+const ROTOR_ORIGIN = [FAN_FACE + 0.3, 0, FAN_C];
 function fan() {
   GROUP = "luefter";
   const OWN = "luefter";
-  put([DUCT.x + DUCT.w / 2, 0, FAN_C],
-    S(k.slabOf(DUCT, FAN_Z[0] + 20, FAN_Z[1] - FAN_Z[0] - 40, P, 6, 0.6), { tone: "lo" })
-    + Ln(k.sideSeam(DUCT, FAN_Z[1] - 40, P, 6), { tone: "faint" }),
-    [rec(A.slab(DUCT, FAN_Z[0] + 20, FAN_Z[1] - FAN_Z[0] - 40, { name: "luefter.kanal", owner: OWN }, 6))], { name: "luefter.kanal" });
+  // bracket from the fan's face to the underside of the lowest fin
+  put([FAN_HOLD.x + FAN_HOLD.w / 2, 0, FAN_HOLD_Z[0]],
+    S(k.slabOf(FAN_HOLD, FAN_HOLD_Z[0], FAN_HOLD_Z[1] - FAN_HOLD_Z[0], P, 3, 0.4), { tone: "lo" }),
+    [rec(A.slab(FAN_HOLD, FAN_HOLD_Z[0], FAN_HOLD_Z[1] - FAN_HOLD_Z[0], { name: "luefter.halter", owner: OWN }, 3))], { name: "luefter.halter" });
   const y1 = FAN.y + FAN.d;
   const flanges = [FAN.x + 22, FAN.x + FAN.w - 22];
   put([FAN.x + FAN.w / 2, 0, FAN_C],
     S(k.slabOf(FAN, FAN_Z[0], FAN_Z[1] - FAN_Z[0], P, 8, 0.8), { tone: "mid" })
     // the two square flanges of the frame, on its side and over its top
     + Ln(flanges.map((x) => k.segment([x, y1, FAN_Z[0]], [x, y1, FAN_Z[1]], P)
-      + k.lineOnTop([x, FAN.y], [x, y1], FAN_Z[1], P)).join(""), { tone: "faint" })
-    // the hub's cable leaves through a notch in the frame
-    + Ln(k.ring(FAN.x + FAN.w / 2, 0, 16, FAN_Z[1], P, 20), { tone: "lo" }),
+      + k.lineOnTop([x, FAN.y], [x, y1], FAN_Z[1], P)).join(""), { tone: "faint" }),
     [rec(A.slab(FAN, FAN_Z[0], FAN_Z[1] - FAN_Z[0], { name: "luefter.rahmen", owner: OWN }, 8))], { name: "luefter.rahmen" });
+  // The face: local x runs along -y, local y down. The blades turn in their
+  // own group, the page rotates it.
+  const m = planeMatrix(ROTOR_ORIGIN, [0, -1, 0], [0, 0, -1]);
+  const pt = (r, a) => [r * Math.cos(a), r * Math.sin(a)].map((v) => Math.round(v * 10) / 10).join(" ");
+  const blades = Array.from({ length: ROTOR.blades }, (_, i) => {
+    const a = (i / ROTOR.blades) * Math.PI * 2, h = ROTOR.hub - 2, b = ROTOR.blade;
+    return `M${pt(h, a)}Q${pt(b * 0.7, a + 0.25)} ${pt(b, a + 0.12)}L${pt(b, a + 0.6)}Q${pt(b * 0.68, a + 0.72)} ${pt(h, a + 0.68)}Z`;
+  }).join("");
+  const s = ROTOR.screw;
+  const screws = [[-s, -s], [s, -s], [-s, s], [s, s]].map(([x, y]) => `M${x + 11} ${y}A11 11 0 1 1 ${x - 11} ${y}A11 11 0 1 1 ${x + 11} ${y}Z`).join("");
+  const circle = (r) => `M${r} 0A${r} ${r} 0 1 1 ${-r} 0A${r} ${r} 0 1 1 ${r} 0Z`;
+  put([FAN_FACE + 1, 0, FAN_C],
+    `<g transform="${m}"><path class="ht-fan-hole" d="${circle(ROTOR.open)}"/>`
+    + `<g data-blades=""><path class="ht-blade" d="${blades}"/></g>`
+    + `<path class="ht-fan-hub" d="${circle(ROTOR.hub)}"/><path class="ht-fan-line" d="${circle(ROTOR.hub - 12)}${screws}"/></g>`,
+    [rec(A.disc(alongX(FAN_FACE, 0, FAN_C), 0, 1, ROTOR.open, { name: "luefter.rotor", owner: OWN }))], { name: "luefter.rotor", bias: 0.4 });
+  // its cable leaves the frame on the near side and ends in a small plug
+  const cx = FAN.x + FAN.w / 2;
+  leads("luefter", [[cx, y1, 250], [cx, y1 + 70, 250], [cx, y1 + 90, 170], [cx, y1 + 90, 130]], 6, 3.5,
+    { plan: { x: cx - 26, y: y1 + 68, w: 52, d: 44, r: 4 }, z: [90, 130] },
+    { body: "luefter.rahmen", cable: "luefter.kabel", conn: "luefter.stecker" }, { axis: 0 });
 }
 
 // --- Heatbreak --------------------------------------------------------------
@@ -263,31 +303,44 @@ function block() {
     [skin("block.madenschraube", arcRing(upAt(-30, THERM.y), z1, 15))], { name: "block.madenschraube", bias: 0.3 });
 }
 
-// --- Heater cartridge and thermistor, each with its cable and connector --
+// --- Leads and connectors ---------------------------------------------------
+// A pair of leads from a body to a connector shell. Stiff enough to carry the
+// connector, so not limp. `braid` draws the braided glass-fibre sleeve of a
+// heater's leads; `latch` puts the locking ramp on the connector's top.
+function leads(group, base, offset, cableR, conn, names, { braid = false, latch = false, axis = 1 } = {}) {
+  [-1, 1].forEach((side, i) => {
+    const route = base.map((p) => p.map((v, j) => (j === axis ? v + side * offset : v)));
+    const pts = G.fillet(route, 40, 7, { P, tube: cableR });
+    const name = `${names.cable}${i + 1}`;
+    tubePieces(pts, cableR, P, { maxLength: 30, rings: braid ? { pitch: 2.4, cross: true, tone: "faint" } : null }).forEach((piece) =>
+      put(piece.mid, tubeSvg(piece, { tone: "lo" }),
+        [rec(A.tube(piece.points, cableR, { name, owner: name, bundle: group }))], { bias: 0.6, name }));
+    R.route(name, pts, cableR, { owner: name, piece: group, move: MOVE[PIECE_OF[group]], touch: [names.body, names.conn] });
+  });
+  const [cz0, cz1] = conn.z;
+  const top = latch ? { x: conn.plan.x + 6, y: conn.plan.y + conn.plan.d / 2 - 10, w: 22, d: 20, r: 2 } : null;
+  put([conn.plan.x + conn.plan.w / 2, conn.plan.y + conn.plan.d / 2, (cz0 + cz1) / 2],
+    S(k.slabOf(conn.plan, cz0, cz1 - cz0, P, 3, 0.5), { tone: "mid" })
+    + Ln(k.sideSeam(conn.plan, cz1 - 8, P, 3), { tone: "faint" })
+    + Ln(k.planOutline(k.insetPlan(conn.plan, 10), cz1, P, 3), { tone: "faint" })
+    + (top ? S(k.slabOf(top, cz1, 6, P, 2, 0.3), { tone: "lo" }) : ""),
+    [rec(A.slab(conn.plan, cz0, cz1 - cz0, { name: names.conn, owner: group }, 3)),
+      ...(top ? [rec(A.slab(top, cz1, 6, { name: names.conn + ".rast", owner: group }, 2))] : [])], { name: names.conn });
+}
+
+// --- Heater cartridge and thermistor -----------------------------------------
 // Each sticks out of the block's front face; the rest of its length is inside
-// and shows once it is pulled out.
-function cartridge(group, spec, tone, cableR, route, conn, names) {
+// and shows once it is pulled out. The heater is the thick steel one with two
+// braided leads, the thermistor the thin one with a thin pair and a latched plug.
+function cartridge(group, spec, className) {
   GROUP = group;
   const fr = alongX(0, spec.y, spec.z);
   const prof = [[spec.back, spec.r - 3], [spec.back + 3, spec.r], [spec.tip - 4, spec.r], [spec.tip, spec.r - 4]];
   put([(spec.face + spec.tip) / 2, spec.y, spec.z],
     sleeve("clip-" + group, group, fr, [spec.face, spec.back - 1], [spec.tip + 1, spec.tip + 1], [spec.r + 0.6, spec.r + 1])
-    + clipped("clip-" + group, S(G.solidOf(prof, fr, P), { tone })
+    + clipped("clip-" + group, S(G.solidOf(prof, fr, P), { tone: "mid", className })
       + Ln(G.arcOf(fr, spec.tip - 10, spec.r, P), { tone: "faint" })),
-    [rec(A.disc(fr, spec.face, spec.tip, spec.r, { name: names.body, owner: group }))], { name: names.body });
-  // the cable, stiff in its glass-fibre sleeve, so it carries its connector
-  const pts = G.fillet(route, 40, 7, { P, tube: cableR });
-  tubePieces(pts, cableR, P, { maxLength: 30 }).forEach((piece) =>
-    put(piece.mid, tubeSvg(piece, { tone: "lo" }),
-      [rec(A.tube(piece.points, cableR, { name: names.cable, owner: names.cable, bundle: group }))], { bias: 0.6, name: names.cable }));
-  R.route(names.cable, pts, cableR, { owner: names.cable, piece: group, move: MOVE[group], touch: [names.body, names.conn] });
-  // connector shell on the far end, with the latch on its top
-  const [cz0, cz1] = conn.z;
-  put([conn.plan.x + conn.plan.w / 2, conn.plan.y + conn.plan.d / 2, (cz0 + cz1) / 2],
-    S(k.slabOf(conn.plan, cz0, cz1 - cz0, P, 3, 0.5), { tone: "mid" })
-    + Ln(k.sideSeam(conn.plan, cz1 - 8, P, 3), { tone: "faint" })
-    + Ln(k.planOutline(k.insetPlan(conn.plan, 10), cz1, P, 3), { tone: "faint" }),
-    [rec(A.slab(conn.plan, cz0, cz1 - cz0, { name: names.conn, owner: group }, 3))], { name: names.conn });
+    [rec(A.disc(fr, spec.face, spec.tip, spec.r, { name: group + ".huelse", owner: group }))], { name: group + ".huelse" });
 }
 
 // --- Nozzle -------------------------------------------------------------
@@ -310,6 +363,22 @@ function nozzle() {
     [rec(A.disc(AX, c0, c1, NOZ.threadR, { name: "duese.gewinde", owner: "duese" }))], { name: "duese.gewinde" });
 }
 
+// --- Silicone sock -------------------------------------------------------------
+// A hollow cap of silicone; seen from above, its opening shows how it slides
+// over the block from below. Darker than the metal around it.
+function sock() {
+  GROUP = "socke";
+  const inner = k.insetPlan(SOCK, SOCK_WALL);
+  const lip = k.insetPlan(SOCK, SOCK_WALL / 2);
+  put([SOCK.x + SOCK.w / 2, SOCK.y + SOCK.d / 2, SOCK_H / 2],
+    S(k.slabOf(SOCK, 0, SOCK_H, P, 10, 1.2), { tone: "hi", className: "ht-rubber" })
+    + `<path class="ht-cavity" d="${k.pathOf(k.roundedPlan(inner, 10).map(([x, y]) => at([x, y, SOCK_H])), true)}"/>`
+    + Ln(k.planOutline(inner, SOCK_H, P, 10), { tone: "hi" })
+    + Ln(k.planOutline(lip, SOCK_H, P, 10), { tone: "mid" }),
+    // it lies on the bench beside the hotend
+    [rec(A.slab(SOCK, 0, SOCK_H, { name: "socke.kappe", owner: "socke", ground: true }, 10))], { name: "socke.kappe" });
+}
+
 // --- Collet and PTFE tube --------------------------------------------------
 function collet() {
   GROUP = "kupplung";
@@ -329,12 +398,13 @@ function collet() {
 
 function ptfe() {
   GROUP = "ptfe";
-  const body = S(G.ringBand(PTFE.lo, PTFE.hi, PTFE.rIn, PTFE.rOut, AX, P), { tone: "hi" })
+  // milky and translucent, so the filament shows through it
+  const body = S(G.ringBand(PTFE.lo, PTFE.hi, PTFE.rIn, PTFE.rOut, AX, P), { tone: "mid", className: "ht-glass" })
     + Ln(G.circleOf(AX, PTFE.hi, PTFE.rIn, P, 24), { tone: "lo" });
   put([0, 0, (PTFE.rest + PTFE.hi) / 2],
     sleeve("clip-ptfe", "ptfe", AX, [PTFE.rest, PTFE.lo - 1], [PTFE.hi + 1, PTFE.hi + 1], [PTFE.rOut + 0.6, PTFE.rOut + 1])
     + clipped("clip-ptfe", body),
-    [rec(A.disc(AX, PTFE.rest, PTFE.hi, PTFE.rOut, { name: "ptfe.schlauch" }))], { name: "ptfe.schlauch" });
+    [rec(A.ring(AX, PTFE.rest, PTFE.hi, PTFE.rIn, PTFE.rOut, { name: "ptfe.schlauch" }))], { name: "ptfe.schlauch", bias: PTFE_BIAS });
 }
 
 // --- Filament and melt ----------------------------------------------------
@@ -348,11 +418,11 @@ function marksAt(offset) {
 function filament() {
   GROUP = "filament";
   put([0, 0, (FIL.rest + FIL.hi) / 2],
-    sleeve("clip-filament", "filament", AX, [FIL.rest, FIL.lo], [FIL.hi + 1, FIL.hi + 1], [FIL.r + 0.6, FIL.r + 1])
+    sleeve("clip-filament", "filament", AX, [PTFE.rest, FIL.lo], [FIL.hi + 1, FIL.hi + 1], [FIL.r + 0.6, FIL.r + 1])
     + clipped("clip-filament", S(G.disc(FIL.lo, FIL.hi, FIL.r, AX, P, { bevel: 0.3 }), { tone: "lit" })
       + `<path data-marks="" class="iso-line" data-tone="mid" d="${marksAt(0)}"/>`),
     // the extruder above (not drawn) holds the filament
-    [rec(A.disc(AX, FIL.rest, FIL.hi, FIL.r, { name: "filament.draht", ground: true }))], { name: "filament.draht" });
+    [rec(A.disc(AX, PTFE.rest, FIL.hi, FIL.r, { name: "filament.draht", ground: true }))], { name: "filament.draht" });
   // The melt: what is liquid in the block and the nozzle, down through the
   // 0.4 mm bore and out as the strand. Only the strand is in view at rest.
   GROUP = "schmelze";
@@ -368,15 +438,16 @@ heatsink();
 fan();
 heatbreak();
 block();
-cartridge("patrone", HEATER, "mid", 9,
-  [[HEATER.tip, HEATER.y, HEATER.z], [200, HEATER.y, HEATER.z], [250, HEATER.y, 90], [330, HEATER.y, 90]],
+cartridge("patrone", HEATER, "ht-steel");
+leads("patrone", [[HEATER.tip, HEATER.y, HEATER.z], [200, HEATER.y, HEATER.z], [250, HEATER.y, 90], [330, HEATER.y, 90]], 9, 7,
   { plan: { x: 330, y: HEATER.y - 30, w: 64, d: 60, r: 4 }, z: [65, 115] },
-  { body: "patrone.huelse", cable: "patrone.kabel", conn: "patrone.stecker" });
-cartridge("thermistor", THERM, "hi", 6,
-  [[THERM.tip, THERM.y, THERM.z], [190, THERM.y, THERM.z], [240, THERM.y, 60], [330, THERM.y, 60]],
+  { body: "patrone.huelse", cable: "patrone.litze", conn: "patrone.stecker" }, { braid: true });
+cartridge("thermistor", THERM, "");
+leads("thermistor", [[THERM.tip, THERM.y, THERM.z], [190, THERM.y, THERM.z], [240, THERM.y, 60], [330, THERM.y, 60]], 5, 3,
   { plan: { x: 330, y: THERM.y - 22, w: 50, d: 44, r: 4 }, z: [40, 80] },
-  { body: "thermistor.huelse", cable: "thermistor.kabel", conn: "thermistor.stecker" });
+  { body: "thermistor.huelse", cable: "thermistor.draht", conn: "thermistor.stecker" }, { latch: true });
 nozzle();
+sock();
 collet();
 ptfe();
 filament();
@@ -388,10 +459,10 @@ const svg = k.figureSvg({
   width: W,
   height: H,
   label:
-    "Ein Hotend eines Filamentdruckers, ohne Silikonsocke. Oben läuft das 1,75-mm-Filament aus einem PTFE-Schlauch, "
-    + "der in einer Spannzange auf dem Kühlkörper steckt. Der Kühlkörper hat elf Rippen; rechts sitzt ein 30-mm-Lüfter auf "
-    + "einem Luftkanal. Darunter trennt der dünne Hals des Heatbreaks den kalten vom heißen Teil. Im Aluminium-Heizblock "
-    + "stecken von vorn die Heizpatrone und der Thermistor mit ihren Kabeln; unten ist die Messingdüse eingeschraubt, aus der "
+    "Ein Hotend eines Filamentdruckers. Oben läuft das 1,75-mm-Filament durch einen durchscheinenden PTFE-Schlauch, "
+    + "der in einer Spannzange auf dem Kühlkörper steckt. Der Kühlkörper hat elf Rippen; links dahinter sitzt ein 30-mm-Lüfter "
+    + "mit sieben Flügeln, die sich drehen. Die abgenommene Silikonsocke liegt links vorn daneben. Darunter trennt der dünne Hals des Heatbreaks den kalten vom heißen Teil. Im Aluminium-Heizblock "
+    + "stecken von vorn die dicke Heizpatrone mit zwei umflochtenen Litzen und der dünne Thermistor mit seinem Kabelpaar; unten ist die Messingdüse eingeschraubt, aus der "
     + "ein dünner Strang Schmelze kommt. Die Anzeige rechnet aus dem Vorschub des Filaments den Volumenstrom.",
   body: [R.items.map((it) => `<g data-g="${it.group}" data-piece="${it.piece}">${it.svg}</g>`).join("")],
 });
@@ -400,20 +471,21 @@ const svg = k.figureSvg({
 // The order follows the filament: in at the top, out at the nozzle.
 const LEGEND = [
   ["filament", "01", "Filament", "1,75 mm Kunststoffdraht, hier PLA. Der Extruder darüber (nicht gezeichnet) schiebt ihn nach unten – das feste Filament ist zugleich der Kolben, der die Schmelze aus der Düse drückt."],
-  ["ptfe", "02", "PTFE-Schlauch", "Ein Schlauch aus Teflon, 4 mm außen und 2 mm innen. Er reicht durch den Kühlkörper bis auf den Heatbreak, damit das Filament auf dem ganzen Weg geführt ist und sich nirgends stauchen kann."],
+  ["ptfe", "02", "PTFE-Schlauch", "Ein milchig durchscheinender Schlauch aus Teflon, 4 mm außen und 2 mm innen; man sieht das Filament darin. Er reicht durch den Kühlkörper bis auf den Heatbreak, damit das Filament auf dem ganzen Weg geführt ist und sich nirgends stauchen kann."],
   ["kupplung", "03", "Spannzange", "Hält den Schlauch: ihre Zähne beißen ins PTFE, sobald es nach oben gezogen wird. Drückt man den Ring hinunter, gibt sie ihn frei."],
   ["kuehler", "04", "Kühlkörper", "Elf Aluminiumrippen geben die Wärme, die durch den Heatbreak nach oben kriecht, an die Luft ab. So bleibt das Filament hier fest. An der Rille oben hält der Druckkopf das ganze Hotend."],
-  ["luefter", "05", "Lüfter", "Bläst ständig quer durch die Rippen, auch in Druckpausen. Fällt er aus, wird das Filament schon im Kühlkörper weich, quillt auf und klemmt fest – das nennt man Heat Creep."],
+  ["luefter", "05", "Lüfter", "Ein 30-mm-Lüfter hinter dem Kühlkörper, ein Halter unter der untersten Rippe trägt ihn. Er bläst ständig quer durch die Rippen, auch in Druckpausen. Fällt er aus, wird das Filament schon im Kühlkörper weich, quillt auf und klemmt fest – das nennt man Heat Creep."],
   ["heatbreak", "06", "Heatbreak", "Das Rohr zwischen heiß und kalt. Am Hals misst es außen nur 2,8 mm, die Wand ist Zehntelmillimeter dünn: wenig Querschnitt, wenig Wärmeleitung. Auf wenigen Millimetern fällt die Temperatur von rund 210 °C auf die des Kühlkörpers."],
   ["block", "07", "Heizblock", "Ein Aluminiumblock, 16 × 21 × 11,5 mm. Er speichert die Wärme der Patrone und gibt sie gleichmäßig an die Schmelzzone. Düse und Heatbreak stoßen in ihm gegeneinander, damit keine Schmelze ins Gewinde läuft."],
-  ["patrone", "08", "Heizpatrone", "Ein Heizwiderstand in einer Stahlhülse, 6 × 20 mm, hier mit 40 W angenommen. Die Klemmschraube über dem Schlitz hält sie fest, damit die Wärme gut in den Block geht."],
-  ["thermistor", "09", "Thermistor", "Ein Widerstand, der mit der Temperatur kleiner wird (NTC). Aus seinem Wert rechnet die Steuerung die Temperatur des Blocks und schaltet danach die Heizpatrone – das ist ein Regelkreis."],
-  ["duese", "10", "Düse", "Messing, Gewinde M6, Schlüsselweite 7 mm. Innen verengt sich die 2-mm-Bohrung auf 0,4 mm. Die flache Spitze streicht die frische Bahn glatt."],
-  ["schmelze", "11", "Schmelze", "Im Block und in der Düse ist das PLA flüssig, rund 210 °C. Weil oben festes Filament nachdrückt, kommt unten genau so viel Volumen heraus, wie oben hineingeht – nur durch ein 19-mal kleineres Loch."],
+  ["patrone", "08", "Heizpatrone", "Der dicke Stift mit den zwei umflochtenen Litzen: ein Heizwiderstand in einer Stahlhülse, 6 × 20 mm, hier mit 40 W angenommen. Die Klemmschraube über dem Schlitz hält sie fest, damit die Wärme gut in den Block geht. Das Geflecht aus Glasfaser schützt die Litzen vor der Hitze."],
+  ["thermistor", "09", "Thermistor", "Der dünne Stift mit dem dünnen Kabelpaar: ein Widerstand, der mit der Temperatur kleiner wird (NTC). Aus seinem Wert rechnet die Steuerung die Temperatur des Blocks und schaltet danach die Heizpatrone – das ist ein Regelkreis. Sein Stecker rastet mit einer Nase ein."],
+  ["socke", "10", "Silikonsocke", "Eine Kappe aus Silikon, die von unten über den Heizblock gestülpt wird. Sie hält die Wärme im Block, damit der Bauteillüfter ihn nicht abkühlt, und Kunststoff bleibt nicht an ihm kleben. Hier liegt sie daneben, damit der Block zu sehen ist."],
+  ["duese", "11", "Düse", "Messing, Gewinde M6, Schlüsselweite 7 mm. Innen verengt sich die 2-mm-Bohrung auf 0,4 mm. Die flache Spitze streicht die frische Bahn glatt."],
+  ["schmelze", "12", "Schmelze", "Im Block und in der Düse ist das PLA flüssig, rund 210 °C. Weil oben festes Filament nachdrückt, kommt unten genau so viel Volumen heraus, wie oben hineingeht – nur durch ein 19-mal kleineres Loch."],
 ];
 const LEGEND_OF = {
   filament: 0, ptfe: 1, kupplung: 2, kuehler: 3, luefter: 4, heatbreak: 5,
-  block: 6, patrone: 7, thermistor: 8, duese: 9, schmelze: 10,
+  block: 6, patrone: 7, thermistor: 8, socke: 9, duese: 10, schmelze: 11,
 };
 
 // --- The figure's own live code -----------------------------------------
@@ -427,6 +499,8 @@ const MARK_GAP = ${MARK_GAP}, PER_MM = 10;
 const FIL_D = ${FIL_D}, NOZ_D = ${NOZ_D}, LINE_W = ${LINE_W}, LINE_H = ${LINE_H};
 const J_PER_MM3 = ${J_PER_MM3}, HEATER_W = ${HEATER_W}, Q_MAX = ${Q_MAX};
 const marks = svg.querySelector("[data-marks]");
+const blades = svg.querySelector("[data-blades]");
+let spin = 0;
 const clips = SLEEVES.map((s) => ({ s, el: svg.querySelector('[data-sleeve="' + s.id + '"]'), t: 0 }));
 
 let feed = ${FEED0}, shown = ${FEED0}, push = 0, running = true, idle = 0;
@@ -445,6 +519,7 @@ function figDraw() {
     const mix = (a) => a[0] + (a[1] - a[0]) * e;
     c.el.setAttribute("d", hullClip(c.s.F, mix(c.s.lo), mix(c.s.hi), mix(c.s.r), P, iso));
   }
+  blades.setAttribute("transform", "rotate(" + (spin % 360).toFixed(1) + ")");
   marks.setAttribute("d", MARKS[Math.floor(((push % MARK_GAP) + MARK_GAP) % MARK_GAP / MARK_GAP * MARKS.length) % MARKS.length]);
   const v = Math.round(shown * 2) / 2;
   const q = flowOf(v);
@@ -465,6 +540,8 @@ function figStep(dt, calm) {
   if (running && !calm) {
     // the filament moves at its true speed: 1 mm is 10 units
     push -= dt * shown * PER_MM;
+    // the fan turns slowly enough to see its blades: one turn in 1.5 s
+    spin += dt * 240;
   }
   return (running && !calm) || shown !== feed;
 }
@@ -500,6 +577,27 @@ stage.addEventListener("keydown", (ev) => {
 });
 `;
 
+// Materials beyond the kit's paper and metal: translucent PTFE, a darker
+// steel for the heater, dark silicone, and the fan's face. Built from the kit's
+// own shades, so they follow theme and contrast.
+// shade-0 is the darkest face tone in both themes; mixing with black darkens
+// in both themes too. The silicone is dark on light paper; on dark paper a
+// dark part would vanish, so there it is the one light-grey part.
+const HOTEND_CSS = `
+.ht-glass>.iso-fill,.ht-glass>.iso-shade,.ht-glass>.iso-top{fill-opacity:.4}
+.ht-steel>.iso-fill,.ht-steel>.iso-top{fill:var(--anatomy-shade-1)}
+.ht-steel>.iso-shade{fill:var(--anatomy-shade-0)}
+.ht-steel>.iso-shade[data-shade="0"],.ht-steel>.iso-shade[data-shade="1"]{fill:color-mix(in srgb,var(--anatomy-shade-0) 85%,#000)}
+.ht-rubber>.iso-fill,.ht-rubber>.iso-top{fill:color-mix(in srgb,var(--anatomy-mid) 62%,var(--anatomy-shade-0))}
+.ht-rubber>.iso-shade{fill:color-mix(in srgb,var(--anatomy-mid) 42%,var(--anatomy-shade-0))}
+.iso[data-theme="light"] .ht-rubber>.iso-fill,.iso[data-theme="light"] .ht-rubber>.iso-top{fill:color-mix(in srgb,var(--anatomy-shade-0) 72%,#000)}
+.iso[data-theme="light"] .ht-rubber>.iso-shade{fill:color-mix(in srgb,var(--anatomy-shade-0) 60%,#000)}
+.ht-cavity{fill:color-mix(in srgb,var(--anatomy-shade-0) 38%,#000);stroke:none}
+.ht-fan-hole{fill:color-mix(in srgb,var(--anatomy-shade-0) 55%,#000);stroke:none}
+.ht-blade{fill:var(--anatomy-shade-2);stroke:var(--anatomy-lo);stroke-width:var(--anatomy-weight);stroke-linejoin:round}
+.ht-fan-hub{fill:var(--anatomy-top);stroke:var(--anatomy-lo);stroke-width:var(--anatomy-weight)}
+.ht-fan-line{fill:none;stroke:var(--anatomy-mid);stroke-width:var(--anatomy-weight)}
+`;
 const q0 = Math.PI * (FIL_D / 2) ** 2 * FEED0;
 const de = (v, n) => v.toFixed(n).replace(".", ",");
 const page = F.pageOf({
@@ -517,7 +615,7 @@ const page = F.pageOf({
   keys: [
     { mark: "lit", label: "Das Filament: fest bis in den Heatbreak, darunter flüssig" },
     { mark: "raised", label: "Bewegt: das Filament, in echter Geschwindigkeit" },
-    { mark: "dim", label: "Ohne Silikonsocke; Extruder und Halter am Druckkopf sind nicht gezeichnet" },
+    { mark: "dim", label: "Socke abgenommen, Lüfter ohne Luftkanal; Extruder und Halter am Druckkopf sind nicht gezeichnet" },
   ],
   caption:
     "Die Anzeige: Vorschub des Filaments · Volumenstrom · Druckgeschwindigkeit · Heizleistung fürs Schmelzen. "
@@ -528,7 +626,7 @@ const page = F.pageOf({
     + "schmilzt das Filament in diesem Hotend nicht mehr ganz durch (angenommen, die Angaben streuen).",
   stageLabel: "Hotend: Pfeiltasten ändern den Vorschub des Filaments",
   // One level up: back to the whole printer.
-  css: F.LINK_CSS,
+  css: F.LINK_CSS + HOTEND_CSS,
   more: F.linkHtml("../", "\u2190 Zurück zum ganzen Drucker: Abb. 1", "Eine Ebene höher: "),
   intro: "Wähle einen Eintrag: die zugehörigen Teile bleiben sichtbar, der Rest tritt zurück. Der Zeiger stellt den Vorschub des Filaments ein, die Anzeige rechnet daraus Volumenstrom, Druckgeschwindigkeit und Heizleistung.",
 });
@@ -557,7 +655,9 @@ if (process.argv.includes("--wege")) {
 }
 
 const AUDIT_CROWD = [];
-const AUDIT_ALLOW = [["patrone.*", "patrone.*"], ["thermistor.*", "thermistor.*"]];
+// The filament runs inside the translucent PTFE: the tube is drawn over it on
+// purpose (PTFE_BIAS), so the filament shows through its near wall.
+const AUDIT_ALLOW = [["patrone.*", "patrone.*"], ["thermistor.*", "thermistor.*"], ["ptfe.*", "filament.*"]];
 F.apartReport(A, R, P, { crowd: AUDIT_CROWD, allow: AUDIT_ALLOW });
 A.auditOrExit(R, P, { crowd: AUDIT_CROWD, allow: AUDIT_ALLOW });
 void f1; void at; void Dots; void ring3;
