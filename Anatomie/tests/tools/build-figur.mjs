@@ -988,7 +988,8 @@ const page = F.pageOf({
   intro: "W\u00e4hle einen Eintrag: die zugeh\u00f6rigen Teile bleiben sichtbar, der Rest tritt zur\u00fcck. Der Zeiger bewegt den Werkzeugkopf, die Anzeige nennt dazu den Weg beider Riemen.",
   // One level deeper: the hotend on its own page (build-hotend.mjs).
   css: F.LINK_CSS,
-  more: F.linkHtml("Hotend/", "Wie das Hotend arbeitet: Abb. 2 \u2192", "Eine Ebene tiefer: "),
+  more: F.linkHtml("Hotend/", "Wie das Hotend arbeitet: Abb. 2 \u2192", "Eine Ebene tiefer: ")
+    + F.linkHtml("../Anatomie-AMS/", "Wie das Mehrfarbsystem arbeitet: Abb. 3 \u2192", "Das AMS daneben im Einzelnen: "),
 });
 writeFileSync(OUT, page);
 console.log("wrote", OUT, "-", R.items.length, "Teile");
