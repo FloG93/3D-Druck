@@ -270,6 +270,15 @@ beim ersten Umsetzen prüfen und diesen Abschnitt korrigieren.
   allein stünde jedes Teil um das gezeichnete Filament herum (Fallstrick 16). Anzeige:
   Volumenstrom `Q = π · (d/2)² · v` aus dem Vorschub, dazu Druckgeschwindigkeit und Heizleistung.
 
+- **AMS: gebaut**, siehe `Anatomie-AMS/` (eigene Kachel, auf Florians Wunsch, obwohl das AMS in
+  der Drucker-Figur steht; beide Seiten verlinken sich). Elf Baugruppen, zwölf Nummern (der
+  Wegzähler fährt mit dem Verteiler). Die bewegte Funktion ist ein Farbwechsel in acht Schritten;
+  der Schlauch färbt sich stückweise (`data-u` je Schlauchstück, mm ab Verteiler), die Anzeige ist
+  die Lage der Filamentspitze. Trennwände stehen auf Pfosten, damit die Zuführschläuche darunter
+  durchgehen (Fallstrick 16), die Rückwand hat eine Aussparung für den Auslass. Eine Feder, deren
+  Ende an einem bewegten Teil hängt, wird je Bild neu gerechnet, sonst meldet `lines.mjs` ein
+  loses Ende.
+
 ## Offen und bekannte Grenzen
 
 - **Ein Gerüst für alle Figuren.** Das Allgemeine steht seit der Bohrmaschine in
